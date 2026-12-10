@@ -4,7 +4,7 @@ Source of truth: [`vision.md`](vision.md). This plan maps the vision to verifiab
 status. `[x]` done and verified (test, benchmark or e2e named), `[ ]` open.
 
 Current evidence: [requirements matrix](requirements.md).
-Owner-dependent inputs: [questions](../questions.md).
+Owner-dependent inputs: [questions](questions.md).
 The represented-volume drift gate remains unmet; see [validation](validation.md).
 A completed implementation phase does not establish physical validation.
 

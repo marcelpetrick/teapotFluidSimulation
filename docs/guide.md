@@ -75,7 +75,7 @@ Read the status line for achieved simulation speed.
 If the device falls behind, simulated time slows. The solver keeps stable substeps.
 
 A CPU-throttled desktop test is not a phone certification.
-See [performance evidence](performance.md) and the [open hardware question](../questions.md).
+See [performance evidence](performance.md) and the [open hardware question](questions.md).
 
 ## Choose a 3D mode
 

@@ -46,5 +46,5 @@ This is a short local rendering test. It does not certify maximum-resolution sol
 | Trace critical assertions      | Added nine named test/assertion contracts, checked by the pipeline, including a negative stale-reference check. See [contracts](requirement-assertions.json). This is targeted, not exhaustive assertion coverage. |
 | Longer rendering samples       | Added 600 measured frames × three repetitions per case, both maximum-count pot layouts, active pouring and CPU slowdown. See [performance](performance.md).                                                        |
 
-Owner-dependent questions are in [questions.md](../questions.md).
+Owner-dependent questions are in [questions.md](questions.md).
 Routine implementation decisions were made directly; no additional approval was introduced.

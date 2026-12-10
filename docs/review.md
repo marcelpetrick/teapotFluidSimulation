@@ -57,4 +57,4 @@ The writing reference is [ASD-STE100](https://www.asd-ste100.org/).
 A review and a green test suite do not prove the absence of defects.
 Physical validation, real-phone measurements and the remaining matrix gaps stay open.
 Those gaps are documented scope and evidence limits; they are not counted as fixed requirements.
-See [owner questions](../questions.md) for decisions that require external measurements.
+See [owner questions](questions.md) for decisions that require external measurements.

@@ -144,4 +144,4 @@ Maximum-resolution simulation still runs slower than the default.
 
 Actual phone speed remains unmeasured. Start at 44 cells and four parcels per cell.
 Use the lab look for the cheapest drawing path.
-See [questions](../questions.md) for the requested reference phone.
+See [questions](questions.md) for the requested reference phone.

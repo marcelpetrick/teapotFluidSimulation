@@ -117,7 +117,7 @@ Remove the override once ESLint and typescript-eslint depend on a patched versio
 - [Performance evidence](docs/performance.md) — measurements and reference-state checks
 
 - [Requirements matrix](docs/requirements.md) — 151 vision requirements, evidence, and remaining gaps
-- [Owner questions](questions.md) — measurements and preferences that can be answered later
+- [Owner questions](docs/questions.md) — measurements and preferences that can be answered later
 
 - [`docs/physics.md`](docs/physics.md) — equations, discretisation, controller, metrics and their limits
 - [`docs/validation.md`](docs/validation.md) — measured verification, refinement, sensitivity, performance, 3D CPU and GPU results
