@@ -13,7 +13,14 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: true,
-    rolldownOptions: { input: { main: 'index.html', gpu: 'verify-gpu.html' } },
+    rolldownOptions: {
+      input: { main: 'index.html', gpu: 'verify-gpu.html' },
+      // three.js gets its own named chunk. Only the 3D view loads it, on demand.
+      output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] } },
+    },
+    // The lazy three.js chunk is about 560 kB minified and cannot be split further;
+    // the start page does not load it. Every other chunk stays far below 500 kB.
+    chunkSizeWarningLimit: 600,
   },
   test: {
     include: ['tests/**/*.test.ts'],
