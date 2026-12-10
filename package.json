@@ -1,6 +1,6 @@
 {
   "name": "pourlab",
-  "version": "0.13.13",
+  "version": "0.13.14",
   "private": true,
   "description": "PourLab: browser 2D PIC/FLIP experiment showing where poured tea comes from and how much pouring mixes the pot.",
   "license": "GPL-3.0-or-later",
@@ -50,6 +50,7 @@
     "three": "0.187.0"
   },
   "overrides": {
-    "minimatch": "11.0.10"
+    "minimatch": "11.0.10",
+    "cross-spawn": "7.1.2"
   }
 }
