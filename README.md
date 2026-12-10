@@ -104,7 +104,7 @@ Remove the override once ESLint and typescript-eslint depend on a patched versio
 
 |                      |                                                                                                                                                                     |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `./localPipeline.sh` | format → lint → typecheck → unit and integration tests with **≥ 95 % coverage** → build → **e2e in Chromium and Firefox**                                           |
+| `./localPipeline.sh` | format → lint → typecheck → unit and integration tests with **≥ 99 % coverage** → build → **e2e in Chromium and Firefox**                                           |
 | CI                   | [GitHub Actions](.github/workflows/pipeline.yml) runs the same script and deploys to GitHub Pages                                                                   |
 | Physics checks       | hydrostatic rest, projection convergence, moving-wall tunnelling, outflow counted once, ledger closure, determinism, analytic diffusion, buoyancy, refinement study |
 

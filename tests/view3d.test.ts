@@ -176,3 +176,31 @@ describe('PourViewer', () => {
     expect(f.calls).toContain('disposeRenderer');
   });
 });
+
+describe('PourViewer: palette and lifecycle guards', () => {
+  it('an origin beyond the palette uses the first colour; dispose before start cancels nothing', () => {
+    const { h, origin, fr } = sample(2, 3);
+    origin[0] = 7;
+    const rec = decodeRecording(encodeRecording(h, origin, fr));
+    const f = fakes();
+    const v = new PourViewer(document.createElement('canvas'), rec, theme, f.deps);
+    v.applyTheme(theme);
+    expect(() => v.dispose()).not.toThrow();
+  });
+});
+
+describe('disposeObjects', () => {
+  it('releases every material of a multi-material mesh once', async () => {
+    const { Group, Mesh, BoxGeometry, MeshBasicMaterial } = await import('three');
+    const { disposeObjects } = await import('../src/view3d/scene');
+    const a = new MeshBasicMaterial();
+    const b = new MeshBasicMaterial();
+    let disposed = 0;
+    a.addEventListener('dispose', () => disposed++);
+    b.addEventListener('dispose', () => disposed++);
+    const root = new Group();
+    root.add(new Mesh(new BoxGeometry(), [a, b]), new Mesh(new BoxGeometry(), a));
+    disposeObjects(root);
+    expect(disposed).toBe(2);
+  });
+});

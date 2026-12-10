@@ -76,3 +76,14 @@ describe('temperature inventory moments', () => {
     expect(temperatureStatistics(sim, true)).toEqual({ volume: 0, meanK: null, varianceK2: null });
   });
 });
+
+describe('CSV export: empty cells', () => {
+  it('writes a missing value as an empty cell', () => {
+    const sim = new Simulation(cfgFor('tank-rest', (c) => (c.duration = 0.02)));
+    sim.advance(0.01);
+    const r = buildRecord(sim, 't');
+    (r.history[0] as unknown as { meanTemperature: number | null }).meanTemperature = null;
+    const row = recordToCsv(r).split('\n')[1];
+    expect(row.endsWith(',')).toBe(true);
+  });
+});

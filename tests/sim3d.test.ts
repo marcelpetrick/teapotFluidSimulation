@@ -122,3 +122,62 @@ describe('3D simulation', () => {
     expect(a.status.includes(IN_POT)).toBe(true);
   });
 });
+
+describe('3D simulation: rare paths', () => {
+  it('counts a pressure solve that hits its iteration limit', () => {
+    const sim = new Simulation3D(cfg({ pressureMaxIterations: 1, pressureTolerance: 1e-14, duration: 0.02 }));
+    const d = sim.advance(0.02);
+    expect(d.pressureFailures).toBeGreaterThan(0);
+  });
+
+  it('without density correction the solver skips the correction pass', () => {
+    const sim = new Simulation3D(cfg({ densityCorrection: 0, duration: 0.02 }));
+    const d = sim.advance(0.02);
+    expect(d.inPotMl).toBeCloseTo(1500, 6);
+  });
+
+  it('reflects a parcel below the symmetry plane and drops a non-finite parcel as lost', () => {
+    const sim = new Simulation3D(cfg({ duration: 0.02 }));
+    const set = (sim as unknown as { setStatus(p: number, s: number): void }).setStatus.bind(sim);
+    sim.z[0] = 0.2 * sim.h;
+    sim.vz[0] = -0.5;
+    sim.x[1] = Number.NaN;
+    set(2, DISCHARGED);
+    const d = sim.advance(1 / 400);
+    expect(sim.z[0]).toBeGreaterThanOrEqual(sim.h);
+    expect(sim.vz[0]).toBeGreaterThanOrEqual(0);
+    expect(d.lostMl).toBeGreaterThan(0);
+    expect(sim.status[2]).toBe(DISCHARGED);
+  });
+});
+
+describe('3D simulation: lost parcels', () => {
+  it('a lost parcel is neither advected nor counted in the pot', () => {
+    const sim = new Simulation3D(cfg({ duration: 0.02 }));
+    (sim as unknown as { setStatus(p: number, s: number): void }).setStatus(0, 3);
+    const x = sim.x[0];
+    sim.advance(1 / 400);
+    expect(sim.x[0]).toBe(x);
+    expect(sim.status[0]).toBe(3);
+  });
+});
+
+describe('3D PCG: non-finite input', () => {
+  it('stops instead of iterating on a NaN right-hand side', () => {
+    const n = 6;
+    const cell = new Uint8Array(n * n * n);
+    for (let k = 0; k < n; k++)
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < n; i++) {
+          const border = i === 0 || j === 0 || k === 0 || i === n - 1 || j === n - 1 || k === n - 1;
+          cell[i + n * (j + n * k)] = border ? 2 : j < 4 ? 1 : 0;
+        }
+    const b = new Float64Array(n * n * n);
+    for (let c = 0; c < b.length; c++) if (cell[c] === 1) b[c] = 1;
+    b[1 + n * (1 + n)] = Number.NaN;
+    const r = new Pcg3D(n, n, n).solve(cell, b, new Float64Array(n * n * n), 1e-8, 50);
+    // The breakdown guard stops the loop; the result reports no convergence.
+    expect(r.converged).toBe(false);
+    expect(Number.isNaN(r.residual)).toBe(true);
+  });
+});

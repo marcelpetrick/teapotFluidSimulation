@@ -183,3 +183,16 @@ describe('exact wall candidate acceleration', () => {
     }
   });
 });
+
+describe('drawn pots with repeated points', () => {
+  it('ignore zero-length wall segments and a zero-length lip', () => {
+    const base = defaultVessel('custom');
+    const pts = base.profile!.map((p) => [p[0], p[1]] as [number, number]);
+    const last = pts[pts.length - 1];
+    const doubled = [pts[0], ...pts.slice(0, -1), last, last];
+    const v = buildVessel({ ...base, profile: doubled });
+    const ref = buildVessel(base);
+    expect(v.segments.length).toBe(ref.segments.length);
+    expect(Number.isFinite(exactSdf(v, 0.05, 0.05))).toBe(true);
+  });
+});

@@ -330,3 +330,74 @@ it('does not flush pipelined stats when pausing an unfinished run', async () => 
   expect(sync).not.toHaveBeenCalled();
   v.dispose();
 });
+
+describe('live viewer: stale runs and repeated failures', () => {
+  it('a failure from a replaced run is ignored; a second failure is reported once; strings are reported too', async () => {
+    const { v, sims, flush } = setup();
+    const error = vi.fn();
+    v.onError = error;
+    let rejectStep!: (e: unknown) => void;
+    let rejectRead!: (e: unknown) => void;
+    sims[0].step = () => new Promise<void>((_r, rej) => (rejectStep = rej));
+    sims[0].readRenderPositions = () =>
+      new Promise<Float32Array<ArrayBuffer>>((_r, rej) => (rejectRead = rej));
+    v.tick(100);
+    await flush();
+    v.restart('gentle-4'); // the first run is now stale
+    rejectStep(new Error('old step'));
+    rejectRead(new Error('old read'));
+    await flush();
+    expect(error).not.toHaveBeenCalled();
+    sims[1].step = async () => {
+      throw 'device lost'; // a non-Error rejection
+    };
+    v.tick(100);
+    await flush();
+    expect(error).toHaveBeenCalledWith('device lost');
+    v.tick(100); // already failed: nothing new
+    await flush();
+    expect(error).toHaveBeenCalledTimes(1);
+    v.dispose();
+  });
+
+  it('a frame while a substep is still running does not start another one', async () => {
+    const { v, sims, flush } = setup();
+    let steps = 0;
+    let release!: () => void;
+    sims[0].step = () => {
+      steps++;
+      return new Promise<void>((r) => (release = r));
+    };
+    v.tick(100);
+    v.tick(100);
+    expect(steps).toBe(1);
+    release();
+    await flush();
+    v.dispose();
+  });
+
+  it('origins beyond the palette fall back to the first colour', () => {
+    const { v, sims } = setup();
+    sims[0].cpu.origin[0] = 9;
+    v.applyTheme(theme);
+    const points = v.scene.children.find((c) => c instanceof Points) as Points;
+    const col = points.geometry.getAttribute('color') as BufferAttribute;
+    const first = new Color(theme.layers[0]);
+    expect(col.getX(0)).toBeCloseTo(first.r);
+    v.dispose();
+  });
+});
+
+describe('live viewer: guards after dispose', () => {
+  it('colouring and failure reports are ignored once the viewer is gone', () => {
+    const { v } = setup();
+    const error = vi.fn();
+    v.onError = error;
+    v.dispose();
+    const priv = v as unknown as { fail(e: unknown): void; fillColors(): void; points: unknown };
+    priv.fail(new Error('late'));
+    expect(error).not.toHaveBeenCalled();
+    priv.points = null;
+    expect(() => priv.fillColors()).not.toThrow();
+  });
+});

@@ -213,3 +213,55 @@ describe('summary text', () => {
 });
 
 void STATUS_IN_POT;
+
+describe('summary text: partial data', () => {
+  const names = ['bottom', 'middle', 'top'];
+  const mix = {
+    scales: [0.01, 0.02],
+    remainingNow: [null, null],
+    initialAll: [null, null],
+    survivorInitial: [null, 0],
+    survivorNow: [null, 0.1],
+  } as unknown as ReturnType<typeof mixingReport>;
+
+  it('names the most over-represented origin even when one band had no volume', () => {
+    const comp = {
+      initialFractions: [0, 0.5, 0.5],
+      dischargedFractions: [0, 0.3, 0.7],
+      bias: [null, 0.6, 1.4],
+      dischargedVolume: 100e-6,
+      dischargedByOrigin: [0, 30e-6, 70e-6],
+      dischargedFromSpout: 0,
+    };
+    const lines = summarize(comp, mix, names, 0);
+    expect(lines.join(' ')).toMatch(/Most over-represented origin: top \(B = 1\.40/);
+  });
+
+  it('a null leading bias is read as zero when it is the first comparison', () => {
+    const comp = {
+      initialFractions: [0.5, 0, 0.5],
+      dischargedFractions: [0.4, 0, 0.6],
+      bias: [0.8, null, 1.2],
+      dischargedVolume: 100e-6,
+      dischargedByOrigin: [40e-6, 0, 60e-6],
+      dischargedFromSpout: 0,
+    };
+    expect(summarize(comp, mix, names, 0).join(' ')).toMatch(/top \(B = 1\.20/);
+    const allNull = { ...comp, bias: [null, null, null] };
+    expect(summarize(allNull, mix, names, 0).join(' ')).toMatch(/bottom \(B = 0\.00/);
+  });
+
+  it('without bias ratios and with a zero initial survivor score the text skips both verdicts', () => {
+    const comp = {
+      initialFractions: [1 / 3, 1 / 3, 1 / 3],
+      dischargedFractions: [0.2, 0.3, 0.5],
+      bias: null,
+      dischargedVolume: 100e-6,
+      dischargedByOrigin: [20e-6, 30e-6, 50e-6],
+      dischargedFromSpout: 0,
+    };
+    const text = summarize(comp, mix, names, 0).join(' ');
+    expect(text).not.toMatch(/over-represented/);
+    expect(text).not.toMatch(/survivor/i);
+  });
+});

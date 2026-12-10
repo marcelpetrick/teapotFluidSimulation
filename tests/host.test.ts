@@ -99,3 +99,47 @@ describe('worker host', () => {
     expect(velocityArrows(h.sim!, 3).length).toBeGreaterThan(40);
   });
 });
+
+describe('worker host: failures that are not Error objects', () => {
+  it('reports a thrown string from a message and from the background pump', () => {
+    const h = new SimulationHost('t');
+    only(h.handle({ type: 'init', config: cfgFor('tank-tilt', (c) => (c.duration = 0.3)) }), 'ready');
+    (h as unknown as { dispatch(): never }).dispatch = () => {
+      throw 'bad message';
+    };
+    expect(only(h.handle({ type: 'play' }), 'error').message).toBe('bad message');
+  });
+
+  it('remembers a pump failure thrown as a string', () => {
+    const h = new SimulationHost('t');
+    only(h.handle({ type: 'init', config: cfgFor('tank-tilt', (c) => (c.duration = 0.3)) }), 'ready');
+    h.handle({ type: 'play' });
+    h.sim!.advance = () => {
+      throw 'device lost';
+    };
+    h.pump(0);
+    h.pump(100);
+    expect((h as unknown as { failure: string }).failure).toBe('device lost');
+  });
+
+  it('a step after the end does not advance', () => {
+    const h = new SimulationHost('t');
+    only(h.handle({ type: 'init', config: cfgFor('tank-tilt', (c) => (c.duration = 0.02)) }), 'ready');
+    for (let k = 0; k < 10; k++) h.handle({ type: 'step' });
+    const t = h.sim!.time;
+    only(h.handle({ type: 'step' }), 'frame');
+    expect(h.sim!.time).toBe(t);
+  });
+});
+
+it('remembers a pump failure thrown as an Error', () => {
+  const h = new SimulationHost('t');
+  h.handle({ type: 'init', config: cfgFor('tank-tilt', (c) => (c.duration = 0.3)) });
+  h.handle({ type: 'play' });
+  h.sim!.advance = () => {
+    throw new Error('solver diverged');
+  };
+  h.pump(0);
+  h.pump(100);
+  expect((h as unknown as { failure: string }).failure).toBe('solver diverged');
+});

@@ -51,7 +51,7 @@ A completed implementation phase does not establish physical validation.
 
 ### D — verify, polish, publish (§13 D, §11, §12)
 
-- [x] `localPipeline.sh` (format, lint, typecheck, coverage ≥ 95 %, build, e2e) mirrored by Actions
+- [x] `localPipeline.sh` (format, lint, typecheck, coverage ≥ 99 %, build, e2e) mirrored by Actions
 - [x] GitHub Pages deployment — <https://marcelpetrick.github.io/teapotFluidSimulation/>
 - [x] Playwright e2e in Chromium and Firefox under the Pages sub-path
 - [x] Refinement, APIC comparison, dissipation sweep, performance — `docs/validation.md`

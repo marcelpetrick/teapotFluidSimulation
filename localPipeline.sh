@@ -4,7 +4,7 @@
 #
 # Local pipeline, mirrored 1:1 by .github/workflows/pipeline.yml.
 # Stages: install -> format check -> markdown links -> traceability -> lint -> typecheck -> unit+integration tests with
-# coverage (>= 95 % lines, enforced by vite.config.ts) -> production build -> e2e
+# coverage (>= 99 % lines and branches, enforced by vite.config.ts) -> production build -> e2e
 # (Chromium + Firefox against the build served under the GitHub Pages sub-path).
 #
 # Usage: ./localPipeline.sh [--no-e2e] [--no-install]

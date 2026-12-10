@@ -13,7 +13,7 @@ Architecture: [`docs/architecture.md`](docs/architecture.md).
 - Every commit must be green. Use `scripts/commit.sh "type(scope): subject" [body…]`: it runs the full
   pipeline on exactly the staged tree (`scripts/verify-staged.sh`) and commits and pushes only on success.
   Never pipe the verification through `tail` or similar in a way that hides its exit status.
-- Keep line/statement/function coverage ≥ 95 % (branches ≥ 85 %), enforced in `vite.config.ts`.
+- Keep line, statement and branch coverage ≥ 99 % (functions ≥ 95 %), enforced in `vite.config.ts`.
 - GPL-3.0-or-later. New files start with `// SPDX-License-Identifier: GPL-3.0-or-later` and
   `// Copyright (C) 2026 Marcel Petrick`.
 - Pin dependencies exactly. **TypeScript stays on 6.0.x** until typescript-eslint supports 7.x.

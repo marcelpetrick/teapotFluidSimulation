@@ -114,3 +114,14 @@ describe('pour controller', () => {
     expect(ctl.events[1].phase).toBe('return');
   });
 });
+
+describe('pour controller: zero time step', () => {
+  it('a zero step keeps the angle and the last rate', () => {
+    const ctl = new PourController(defaultMotion());
+    const a = ctl.advance(1, 0.01, 0);
+    const rateOf = () => (ctl as unknown as { lastRate: number }).lastRate;
+    const rate = rateOf();
+    expect(ctl.advance(1, 0, 0)).toBe(a);
+    expect(rateOf()).toBe(rate);
+  });
+});

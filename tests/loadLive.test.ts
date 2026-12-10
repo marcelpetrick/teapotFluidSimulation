@@ -98,3 +98,12 @@ it('releases the device if solver construction fails', async () => {
   ).rejects.toThrow('pipeline failed');
   expect(destroyed.n).toBe(1);
 });
+
+it('uses a device pixel ratio of 1 when the browser reports none', async () => {
+  const g = fakeGpu();
+  vi.stubGlobal('devicePixelRatio', 0);
+  const v = await open3dLive(document.createElement('canvas'), theme, 'manual-5', gpuFor(g, { n: 0 }));
+  expect(v.preset).toBe('manual-5');
+  v.dispose();
+  vi.unstubAllGlobals();
+});

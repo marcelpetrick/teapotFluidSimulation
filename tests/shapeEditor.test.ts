@@ -155,4 +155,75 @@ describe('ShapeEditor (DOM)', () => {
     ed.bind();
     expect(ed.pts).toHaveLength(TEMPLATES.jug().length);
   });
+  it('a zero-size canvas (hidden panel) falls back to canvas pixels', () => {
+    const { ed, c } = setup();
+    c.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 }) as DOMRect;
+    const [sx, sy] = at(ed, 0);
+    c.dispatchEvent(new MouseEvent('pointerdown', { clientX: sx, clientY: sy }));
+    expect(ed.selected).toBe(0);
+  });
+
+  it('captures the pointer while dragging and keeps a captured drag alive on leave', () => {
+    const { ed, c } = setup();
+    const captured = new Set<number>();
+    c.setPointerCapture = (id: number) => void captured.add(id);
+    c.hasPointerCapture = (id: number) => captured.has(id);
+    const pointer = (type: string, x: number, y: number) => {
+      const e = new MouseEvent(type, { clientX: x, clientY: y });
+      Object.defineProperty(e, 'pointerId', { value: 7 });
+      return e;
+    };
+    const [sx, sy] = at(ed, 0);
+    c.dispatchEvent(pointer('pointerdown', sx, sy));
+    expect(captured.has(7)).toBe(true);
+    c.dispatchEvent(pointer('pointerleave', sx, sy));
+    expect((ed as unknown as { dragging: number }).dragging).toBe(0);
+    captured.clear();
+    c.dispatchEvent(pointer('pointerleave', sx, sy));
+    expect((ed as unknown as { dragging: number }).dragging).toBe(-1);
+  });
+
+  it('Use with an invalid outline redraws the errors instead of applying it', () => {
+    const { ed, used } = setup();
+    ed.pts = ed.pts.slice(0, 2);
+    (document.getElementById('shapeUse') as HTMLButtonElement).click();
+    expect(used).toHaveLength(0);
+    expect(document.getElementById('shapeErrors')!.textContent).not.toBe('');
+  });
+
+  it('arrow keys and Add start at the first point when nothing is selected', () => {
+    const { ed, c } = setup();
+    ed.selected = -1;
+    const before = ed.pts[0][1];
+    c.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    expect(ed.selected).toBe(0);
+    expect(ed.pts[0][1]).toBeGreaterThan(before);
+    ed.selected = -1;
+    const count = ed.pts.length;
+    document.getElementById('shapeAdd')!.click();
+    expect(ed.pts).toHaveLength(count + 1);
+    expect(ed.selected).toBe(1);
+  });
+});
+
+describe('shape editor degenerate input', () => {
+  it('inserting next to a zero-length segment does not divide by zero', () => {
+    const pts: Pt[] = [
+      [0.02, 0.05],
+      [0.02, 0.05],
+      [0.04, 0.05],
+    ];
+    const { pts: out, index } = insertPoint(pts, 0.02, 0.06);
+    expect(out).toHaveLength(4);
+    expect(out.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y))).toBe(true);
+    expect(index).toBeGreaterThan(0);
+  });
+
+  it('an empty pot and a fill above the rim draw no fill surface line', () => {
+    for (const fill of [0, 1]) {
+      const ctx = fakeCtx();
+      drawEditor(ctx, 460, 350, placeTemplate(TEMPLATES.glass()), -1, fill, theme);
+      expect(ctx.calls).toContain('fillText');
+    }
+  });
 });

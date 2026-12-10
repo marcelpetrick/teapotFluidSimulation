@@ -91,3 +91,17 @@ describe('PCG pressure solver', () => {
     expect(res.iterations).toBe(2);
   });
 });
+
+describe('PCG pressure solver: non-finite input', () => {
+  it('stops instead of iterating on a NaN right-hand side', () => {
+    const nx = 10;
+    const ny = 8;
+    const cell = box(nx, ny, 5);
+    const b = new Float64Array(nx * ny);
+    for (let c = 0; c < b.length; c++) if (cell[c] === CELL_FLUID) b[c] = 1;
+    b[nx + 1] = Number.NaN;
+    const res = new PressureSolver(nx, ny).solve(cell, b, new Float64Array(nx * ny), 1e-8, 50);
+    expect(res.converged).toBe(false);
+    expect(res.iterations).toBeLessThan(50);
+  });
+});

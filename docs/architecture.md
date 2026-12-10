@@ -210,6 +210,6 @@ flowchart LR
   dev[Commit] --> vs[scripts/verify-staged.sh<br/>pipeline on the staged tree]
   vs --> push[git push main]
   push --> gha[GitHub Actions: localPipeline.sh]
-  gha --> f[format] --> l[lint] --> t[typecheck] --> c[tests + coverage >= 95 %] --> b[build] --> e[e2e Chromium + Firefox]
+  gha --> f[format] --> l[lint] --> t[typecheck] --> c[tests + coverage >= 99 %] --> b[build] --> e[e2e Chromium + Firefox]
   e --> d[Deploy dist/ to GitHub Pages]
 ```

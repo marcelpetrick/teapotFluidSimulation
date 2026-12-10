@@ -4,7 +4,7 @@
 //
 // Host-side tests of the WebGPU 3D solver with a fake device. The kernels themselves are verified
 // against the CPU solver in a real browser (e2e/gpu.spec.ts, scripts/verify-gpu.ts).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildLayout,
   FIELDS,
@@ -332,4 +332,73 @@ describe('gpu3d check page', () => {
     expect(out.textContent).toContain(`Poured 405.8 mL (CPU ${CPU_5MM.dischargedMl} mL)`);
     expect(out.textContent).toContain('1.20x real time');
   });
+});
+
+describe('gpu3d check page: rare paths', () => {
+  const bare = () => {
+    document.body.innerHTML =
+      '<aside id="webgpuHelp" hidden></aside><p id="adapter"></p><button id="compare" disabled></button><button id="pour" disabled></button><pre id="out"></pre>';
+  };
+  const gpuWith = (info: Record<string, string>) => {
+    const g = fakeGpu();
+    (g.device as unknown as { addEventListener: unknown }).addEventListener = () => undefined;
+    return {
+      requestAdapter: async () => ({ limits: g.device.limits, info, requestDevice: async () => g.device }),
+    } as unknown as GPU;
+  };
+
+  it('works without the actions row and names an unknown vendor', async () => {
+    bare();
+    await startGpuCheck(document, gpuWith({ vendor: '', architecture: 'arch', description: 'desc' }));
+    expect(document.getElementById('adapter')?.textContent).toBe('WebGPU adapter: unknown vendor arch desc');
+    expect((document.getElementById('pour') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('reports a thrown non-Error from the adapter request', async () => {
+    bare();
+    await startGpuCheck(document, {
+      requestAdapter: async () => {
+        throw 'blocked by policy';
+      },
+    } as unknown as GPU);
+    expect(document.getElementById('adapter')?.textContent).toBe('WebGPU unavailable: blocked by policy');
+  });
+
+  it('a pour without discharge logs zero shares', async () => {
+    bare();
+    await startGpuCheck(document, gpuWith({ vendor: 'v', architecture: '', description: '' }));
+    const api = (globalThis as unknown as { pourlabGpu: Record<string, unknown> }).pourlabGpu;
+    api.pour = async () => ({ dischargedMl: 0, dischargedFractions: null, lostMl: 0, realTimeFactor: 1 });
+    (document.getElementById('pour') as HTMLButtonElement).click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.getElementById('out')?.textContent).toContain(
+      'shares bottom/middle/top 0.0 / 0.0 / 0.0 %',
+    );
+  });
+
+  it('starts by itself on the check page', async () => {
+    bare();
+    vi.resetModules();
+    await import('../src/gpu3d/page');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.getElementById('adapter')?.textContent).toContain('WebGPU is not enabled or available');
+  });
+});
+
+describe('gpu3d verification: a whole pour', () => {
+  it('stops 1.5 s after the motion is done, before the configured end', async () => {
+    const g = fakeGpu();
+    const seen: string[] = [];
+    const r = await runPour(g.device, 10, 30, (d) => seen.push(d.phase));
+    expect(seen).toContain('done');
+    expect(r.simulatedSeconds).toBeLessThan(30);
+  }, 120_000);
+});
+
+it('compares against a CPU run at rest (zero velocity reference)', async () => {
+  const g = fakeGpu();
+  const c = small();
+  c.gravity = 0;
+  const r = await compareSteps(g.device, c, 1);
+  expect(Number.isFinite(r.relativeVelocityRms)).toBe(true);
 });

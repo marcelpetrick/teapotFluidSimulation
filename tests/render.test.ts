@@ -202,3 +202,18 @@ describe('charts', () => {
     expect(c3.calls).toContain('lineTo');
   });
 });
+
+describe('scene drawing: removed parcels', () => {
+  it('skips spilled and lost parcels', () => {
+    const { info, snapshot } = ready();
+    const vp = fitViewport(info.config.domainWidth, info.config.domainHeight, 800, 600);
+    const opts = { mode: 'speed' as const, pathlines: false, arrows: false, markers: false };
+    const all = fakeCtx();
+    drawParcels(all, vp, info, snapshot, opts, theme, [330, 350]);
+    snapshot.status[0] = 2; // spilled
+    snapshot.status[1] = 3; // lost
+    const fewer = fakeCtx();
+    drawParcels(fewer, vp, info, snapshot, opts, theme, [330, 350]);
+    expect(fewer.calls.length).toBeLessThan(all.calls.length);
+  });
+});

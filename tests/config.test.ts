@@ -202,3 +202,9 @@ describe('settings', () => {
     expect(tank.vessel.kind).toBe('tank');
   });
 });
+
+describe('settings from an empty query', () => {
+  it('fall back to the first preset', () => {
+    expect(settingsFromQuery('').preset).toBe(PRESETS[0].id);
+  });
+});

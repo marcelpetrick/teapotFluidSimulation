@@ -700,3 +700,258 @@ describe('adversarial state consistency', () => {
     expect((document.getElementById('v3play') as HTMLButtonElement).disabled).toBe(false);
   });
 });
+
+describe('App: guards and rare branches', () => {
+  type Priv = {
+    update3dInfo(f: number): void;
+    updateStatusLine(): void;
+    buildLegend(): void;
+    renderDiagnostics(): void;
+    onFinished(): void;
+    info: unknown;
+    viewer3d: unknown;
+  };
+  const priv = (app: App) => app as unknown as Priv;
+
+  it('3D controls without a viewer do nothing; play toggles back to Pause', async () => {
+    const t = setup('?preset=tank-rest');
+    await t.settle();
+    $('v3restart').click();
+    const speed = $('v3speed') as HTMLSelectElement;
+    speed.value = '2';
+    speed.dispatchEvent(new Event('change'));
+    expect(t.viewer3d.speed).toBe(1);
+    priv(t.app).update3dInfo(3); // no viewer yet: ignored
+    await t.app.open3D();
+    $('v3play').click();
+    $('v3play').click();
+    expect(t.viewer3d.playing).toBe(true);
+    expect($('v3play').textContent).toBe('Pause');
+  });
+
+  it('explains a 3D start failure that is not an Error object', async () => {
+    const t = setup('?preset=tank-rest');
+    await t.settle();
+    t.deps.open3d = async () => {
+      throw 'no context';
+    };
+    await t.app.open3D();
+    expect($('v3status').textContent).toBe('3D view unavailable: no context');
+  });
+
+  it('a live run at zero speed shows no real-time factor but shows "finished"', async () => {
+    const t = setup('?preset=tank-rest');
+    await t.settle();
+    t.live3d.realTimeFactor = () => 0;
+    t.live3d.finished = true;
+    priv(t.app).viewer3d = t.live3d;
+    priv(t.app).update3dInfo(0);
+    expect($('v3info').textContent).toMatch(/^Live: finished, /);
+  });
+
+  it('the 3D background follows the page colour', async () => {
+    const t = setup('?preset=tank-rest');
+    await t.settle();
+    document.body.style.backgroundColor = 'rgb(10, 20, 30)';
+    expect(t.app.theme3d().background).toBe('rgb(10, 20, 30)');
+  });
+
+  it('space inside a form field types a space instead of toggling the run', async () => {
+    const t = setup();
+    await t.settle();
+    const input = $('set-duration');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    expect(t.app.running).toBe(false);
+  });
+
+  it('the next-pot comparison starts from the teapot for a drawn pot', async () => {
+    const t = setup('?preset=tank-rest');
+    await t.settle();
+    t.app.applySettings({ ...t.app.readForm(), vessel: 'custom' });
+    $('cmpSpout').click();
+    expect(($('preset') as HTMLSelectElement).value).toBe('teapot-gentle');
+  });
+
+  it('a finished run cannot be restarted with play; panels wait for the first message', async () => {
+    const t = setup();
+    priv(t.app).updateStatusLine();
+    priv(t.app).buildLegend();
+    priv(t.app).renderDiagnostics();
+    priv(t.app).onFinished();
+    expect(t.app.runs).toHaveLength(0);
+    await t.settle();
+    t.app.finished = true;
+    t.app.setRunning(true);
+    expect(t.app.running).toBe(false);
+    t.app.tick(); // not running: no frame request
+    expect(t.worker.sent.filter((m) => m.type === 'frame')).toHaveLength(0);
+  });
+
+  it('help texts skip controls that this page does not have', async () => {
+    const t = setup();
+    await t.settle();
+    $('pour').remove();
+    expect(() => t.app.applyHelp()).not.toThrow();
+  });
+
+  it('chart tooltips scale the mouse position to the canvas size', async () => {
+    const t = setup();
+    await t.settle();
+    const bins = $('binsChart') as HTMLCanvasElement;
+    bins.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: bins.width / 2,
+      height: 10,
+      right: 0,
+      bottom: 0,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    expect(() => bins.dispatchEvent(new MouseEvent('mousemove', { clientX: 30, clientY: 5 }))).not.toThrow();
+  });
+
+  it('records a run without discharge and lists target, flip and viscosity details', async () => {
+    const t = setup('?preset=teapot-gentle&duration=2');
+    await t.settle();
+    const app = t.app as unknown as Priv & {
+      metrics: { composition: { dischargedFractions: number[] | null }; mixing: unknown };
+      info: { config: Record<string, unknown> };
+      diagnostics: Record<string, unknown>;
+      recorded: boolean;
+    };
+    app.metrics.composition.dischargedFractions = null;
+    app.onFinished();
+    expect(t.app.runs).toHaveLength(1);
+    expect(t.app.runs[0].composition).toBe('none');
+    app.onFinished(); // recorded once only
+    expect(t.app.runs).toHaveLength(1);
+    expect($('comparison').innerHTML).toMatch(/ \/ \d+/);
+    app.info.config.transfer = 'flip';
+    app.info.config.viscosity = true;
+    app.diagnostics.pressureConverged = false;
+    app.renderDiagnostics();
+    const text = $('diagnostics').textContent ?? '';
+    expect(text).toMatch(/PIC\/FLIP/);
+    expect(text).toMatch(/NOT converged/);
+    expect(text).toMatch(/m2\/s \(explicit\)/);
+  });
+
+  it('labels a partial discharge bin in the chart tooltip', async () => {
+    const t = setup();
+    await t.settle();
+    const m = (
+      t.app as unknown as {
+        metrics: { bins: { from: number; to: number; partial: boolean; byOrigin: number[] }[] };
+      }
+    ).metrics;
+    m.bins = [{ from: 0, to: 50e-6, partial: true, byOrigin: [1, 1, 2] }];
+    expect(t.app.chartTooltip('binsChart', 0)).toMatch(/0-50 mL \(partial\): .*50%/);
+  });
+
+  it('a new frame keeps a scrubbed position', async () => {
+    const t = setup();
+    await t.settle();
+    t.app.setRunning(true);
+    await t.tick(100);
+    await t.tick(100);
+    const scrub = $('scrub') as HTMLInputElement;
+    scrub.value = '0';
+    scrub.dispatchEvent(new Event('input'));
+    await t.tick(100);
+    expect(scrub.value).toBe('0');
+  });
+
+  it('records shares and survivor scores of a finished pour; lists APIC and disabled viscosity', async () => {
+    const t = setup('?preset=tank-rest&duration=2');
+    await t.settle();
+    const app = t.app as unknown as Priv & {
+      metrics: {
+        composition: { dischargedFractions: number[] | null };
+        mixing: { survivorNow: (number | null)[]; survivorInitial: (number | null)[] };
+      };
+      info: { config: Record<string, unknown> };
+    };
+    app.metrics.composition.dischargedFractions = [0.2, 0.3, 0.5];
+    app.metrics.mixing.survivorNow = [0.1, 0.25, 0.3];
+    app.metrics.mixing.survivorInitial = [0.1, 0.5, 0.3];
+    app.onFinished();
+    expect(t.app.runs[0].composition).toMatch(/20%.*30%.*50%/);
+    expect(t.app.runs[0].segregationNow).toBe('0.250');
+    app.info.config.transfer = 'apic';
+    app.info.config.viscosity = false;
+    app.renderDiagnostics();
+    const text = $('diagnostics').textContent ?? '';
+    expect(text).toMatch(/APIC/);
+    expect(text).toMatch(/Viscosity\s*off/);
+  });
+
+  it('draws arrows only for the live frame and copes with missing metrics', async () => {
+    const t = setup();
+    await t.settle();
+    const arrows = $('arrows') as HTMLInputElement;
+    arrows.checked = true;
+    arrows.dispatchEvent(new Event('change'));
+    t.app.setRunning(true);
+    await t.tick(100);
+    await t.tick(100);
+    const scrub = $('scrub') as HTMLInputElement;
+    scrub.value = '0';
+    scrub.dispatchEvent(new Event('input'));
+    expect(() => t.app.render()).not.toThrow();
+    (t.app as unknown as { metrics: unknown }).metrics = null;
+    scrub.value = scrub.max;
+    scrub.dispatchEvent(new Event('input'));
+    expect(() => t.app.render()).not.toThrow();
+  });
+
+  it('a whole discharge bin has no "(partial)" label', async () => {
+    const t = setup();
+    await t.settle();
+    const m = (t.app as unknown as { metrics: { bins: unknown[] } }).metrics;
+    m.bins = [{ from: 0, to: 50e-6, partial: false, byOrigin: [1, 1, 2] }];
+    expect(t.app.chartTooltip('binsChart', 0)).toBe('0-50 mL: bottom 25%, middle 25%, top 50%');
+  });
+
+  it('without reduced motion the ready line says nothing about motion; a second start keeps one loop', async () => {
+    const t = setup();
+    t.deps.reducedMotion = false;
+    await t.settle();
+    expect($('status').textContent).not.toMatch(/Reduced motion/);
+    t.app.start();
+    await t.settle();
+    expect($('status').textContent).toMatch(/Ready/);
+  });
+
+  it('shows n/a for survivor and mixing scores that are not defined yet', async () => {
+    const t = setup('?preset=tank-rest&duration=2');
+    await t.settle();
+    const app = t.app as unknown as Priv & {
+      metrics: { mixing: Record<string, (number | null)[]> };
+      renderTables(): void;
+    };
+    for (const k of Object.keys(app.metrics.mixing))
+      if (Array.isArray(app.metrics.mixing[k]) && k !== 'scales')
+        app.metrics.mixing[k] = app.metrics.mixing[k].map(() => null);
+    app.renderTables();
+    app.onFinished();
+    expect(t.app.runs[0].segregationNow).toBe('n/a');
+    expect(document.body.textContent).toMatch(/n\/a/);
+  });
+
+  it('a drawn pot that is too small for the fill lowers the fill and says so', async () => {
+    const t = setup('?preset=tank-rest&fill=1500');
+    await t.settle();
+    const editor = (t.app as unknown as { editor: { host: { onUse(p: [number, number][]): void } } }).editor;
+    const { placeTemplate, TEMPLATES } = await import('../src/ui/shapeEditor');
+    t.app.applySettings({ ...t.app.readForm(), fillMl: 3000 });
+    // A 5.5 cm high glass (the minimum is 5 cm) holds far less than 3000 mL.
+    const glass = placeTemplate(TEMPLATES.glass());
+    const top = Math.max(...glass.map(([, y]) => y));
+    const small = glass.map(([x, y]) => [x, (y * 0.055) / top] as [number, number]);
+    editor.host.onUse(small);
+    expect($('errors').textContent).toBe('');
+    expect($('status').textContent).toMatch(/Fill lowered to \d+ mL/);
+  });
+});
