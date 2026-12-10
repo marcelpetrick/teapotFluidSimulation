@@ -24,6 +24,8 @@ More helpers:
 
 - `check-links.mjs` — fails if a relative link or image in any tracked Markdown file is broken (pipeline
   stage): `node scripts/check-links.mjs`.
+- `coverage-badges.mjs` — writes the measured line and branch coverage as shields.io endpoint files
+  into `dist/badges/` (CI, before the Pages upload): `node scripts/coverage-badges.mjs`.
 
 - `render-gif.ts` — renders a looping showcase GIF of a preset from the production build, at simulated-time targets with whole stable steps, via ffmpeg. Use `recording3d` instead of a preset
   to capture the actual browser 3D recording viewer; `.gif.json` sidecars record provenance. See

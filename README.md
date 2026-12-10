@@ -5,7 +5,8 @@
 [![Latest release](https://img.shields.io/github/v/release/marcelpetrick/teapotFluidSimulation?sort=semver)](https://github.com/marcelpetrick/teapotFluidSimulation/releases/latest)
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPLv3%20or%20later-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178c6.svg)](https://www.typescriptlang.org/)
-[![Coverage ≥ 95%](https://img.shields.io/badge/coverage-%E2%89%A595%25-brightgreen.svg)](vite.config.ts)
+[![Line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FteapotFluidSimulation%2Fbadges%2Fcoverage-lines.json)](https://github.com/marcelpetrick/teapotFluidSimulation/actions/workflows/pipeline.yml)
+[![Branch coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FteapotFluidSimulation%2Fbadges%2Fcoverage-branches.json)](https://github.com/marcelpetrick/teapotFluidSimulation/actions/workflows/pipeline.yml)
 [![e2e](https://img.shields.io/badge/e2e-Chromium%20%7C%20Firefox-informational.svg)](e2e/app.spec.ts)
 
 **Pour 400 mL from a 1.5 L teapot: which water ends up in your cup, and does pouring stir the rest?**

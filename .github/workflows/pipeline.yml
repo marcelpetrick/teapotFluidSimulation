@@ -54,6 +54,10 @@ jobs:
           path: test-results
           if-no-files-found: ignore
 
+      - name: Write coverage badges into the site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: node scripts/coverage-badges.mjs coverage/coverage-summary.json dist/badges
+
       - name: Upload Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5.0.0
